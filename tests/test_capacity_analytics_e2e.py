@@ -176,6 +176,22 @@ def test_capacity_failure_keeps_existing_metrics(tmp_path):
     assert any(d["metric"] == "Capacity" for d in server["latest"]["diagnostics"])
 
 
+def test_core_count_plan_reports_ram_without_capacity_warning(tmp_path):
+    client, collector, source, _, _, state, _ = fixture(tmp_path)
+    state["capacity_fields"] = {
+        "instance_type": "2GB-2c",
+        "storage": None,
+        "volume_size": 25,
+    }
+    source._clock = lambda: 1e10
+    collector.run_once()
+    login(client)
+    latest = client.get("/api/overview").json()["servers"][0]["latest"]
+    assert latest["capacity"].get("memory_gb") == 2
+    assert latest["capacity"]["disk_gb"] == 25
+    assert all(d["metric"] != "Capacity" for d in latest["diagnostics"])
+
+
 def test_analytics_requires_login_and_is_on_demand(tmp_path):
     client, _, _, _, upstream, _, app = fixture(tmp_path)
     calls = list(upstream.calls)
@@ -270,6 +286,10 @@ def test_missing_invalid_failed_and_limited_analytics_not_fabricated(tmp_path, f
         ({"instance_type": None, "volume_size": None, "storage": None}, {}),
         (
             {"instance_type": "unknown-plan", "storage": None},
+            {"disk_gb": 50, "disk_source": "volume_size"},
+        ),
+        (
+            {"instance_type": "2GB-unknown", "storage": None},
             {"disk_gb": 50, "disk_source": "volume_size"},
         ),
     ],

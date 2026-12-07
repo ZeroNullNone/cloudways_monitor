@@ -333,7 +333,7 @@ def parse_capacity(payload: Any) -> dict[str, Any]:
     capacity = {}
     plan = payload.get("instance_type")
     match = (
-        re.search(r"(?:^|-)(\d+(?:\.\d+)?)GB$", plan, re.I)
+        re.search(r"(?:^|-)(\d+(?:\.\d+)?)GB(?:-[1-9]\d*c)?$", plan, re.I)
         if isinstance(plan, str)
         else None
     )
